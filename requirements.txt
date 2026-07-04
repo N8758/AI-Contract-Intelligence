@@ -1,0 +1,59 @@
+# ============================
+# FastAPI Backend
+# ============================
+
+fastapi
+uvicorn
+python-multipart
+pydantic
+sqlalchemy
+psycopg2-binary
+python-dotenv
+
+# ============================
+# AI / LLM
+# ============================
+
+groq
+openai
+tiktoken
+
+# ============================
+# PDF Processing
+# ============================
+
+pymupdf
+pypdf
+pdfplumber
+
+# ============================
+# Data Processing
+# ============================
+
+pandas
+numpy
+
+# ============================
+# Frontend
+# ============================
+
+streamlit
+
+# ============================
+# HTTP Requests
+# ============================
+
+requests
+
+# ============================
+# Testing
+# ============================
+
+pytest
+
+# ============================
+# Code Formatting
+# ============================
+
+black
+flake8
