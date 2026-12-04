@@ -97,12 +97,6 @@ def run_agent_pipeline(contract_id: str):
 
     )
 
-    exception_agent.handle(
-    contract_id=contract.id,
-    reason="TEST_EXCEPTION",
-    details="Testing Exception Queue",
-    severity="HIGH",
-)
 
     return {
 
@@ -160,8 +154,8 @@ def run_verifier(contract_id: str):
     if not worker_result["success"]:
         exception_agent.handle(
         contract_id=contract.id,
-        reason="VERIFIER_FAILED",
-        details=verifier_result["error"],
+        reason="WORKER_FAILED",
+        details=worker_result["error"],
         severity="HIGH",
     )
         print("=" * 60)

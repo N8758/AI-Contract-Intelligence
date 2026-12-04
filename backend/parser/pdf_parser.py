@@ -1,4 +1,5 @@
 import os
+import time
 from pathlib import Path
 from typing import Dict, List
 
@@ -19,6 +20,10 @@ class PDFParser:
 
         if extension not in self.supported_extensions:
             raise ValueError("Only PDF files are supported.")
+
+        with open(file_path, "rb") as source:
+            if source.read(5) != b"%PDF-":
+                raise ValueError("Invalid PDF file content.")
 
         return True
 
@@ -61,14 +66,21 @@ class PDFParser:
     def parse(self, file_path: str) -> Dict:
 
         self.validate_pdf(file_path)
+        started = time.monotonic()
+        max_pages = int(os.getenv("MAX_PDF_PAGES", "500"))
+        max_chars = int(os.getenv("MAX_PDF_TEXT_CHARS", "100000"))
 
         document = fitz.open(file_path)
-
-        metadata = self.extract_metadata(document)
-
-        full_text, pages = self.extract_text(document)
-
-        document.close()
+        try:
+            if document.page_count > max_pages:
+                raise ValueError(f"PDF exceeds the {max_pages}-page limit.")
+            metadata = self.extract_metadata(document)
+            full_text, pages = self.extract_text(document)
+            if len(full_text) > max_chars:
+                full_text = full_text[:max_chars]
+                pages = []
+        finally:
+            document.close()
 
         return {
 
@@ -82,7 +94,8 @@ class PDFParser:
 
             "content": full_text,
 
-            "pages": pages
+            "pages": pages,
+            "extraction_ms": round((time.monotonic() - started) * 1000, 2),
         }
 
 

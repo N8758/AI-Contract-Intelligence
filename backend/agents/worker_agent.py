@@ -156,8 +156,6 @@ Return ONLY the following:
 
                 prompt=prompt,
 
-                provider="groq",
-
                 temperature=0.2,
 
                 max_tokens=1200,

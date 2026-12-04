@@ -222,8 +222,6 @@ Return:
 
             prompt=prompt,
 
-            provider="groq"
-
         )
 
         usage = self.token_counter.count_total_tokens(

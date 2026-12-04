@@ -37,7 +37,7 @@ numpy
 # Frontend
 # ============================
 
-streamlit
+streamlit>=1.36
 
 # ============================
 # HTTP Requests

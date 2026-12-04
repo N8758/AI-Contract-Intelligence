@@ -1,12 +1,15 @@
+import os
 from pathlib import Path
 import shutil
 import uuid
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from sqlalchemy.orm import Session
 
-from backend.database.session import SessionLocal
+from backend.database.session import get_db
 from backend.models.contract import Contract
 from backend.parser.extractor import DocumentExtractor
+from backend.middleware.auth import get_organization_context
 
 
 router = APIRouter()
@@ -19,14 +22,16 @@ ALLOWED_EXTENSIONS = {
     ".json",
     ".txt",
     ".eml",
-    ".msg",
 }
 
-db = SessionLocal()
-
-
 @router.post("/", status_code=status.HTTP_201_CREATED)
-async def upload_file(file: UploadFile = File(...)):
+def upload_file(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    organization_context=Depends(get_organization_context),
+):
+    user_id, organization_id = organization_context
+    destination = None
 
     extension = Path(file.filename).suffix.lower()
 
@@ -36,26 +41,69 @@ async def upload_file(file: UploadFile = File(...)):
             detail="Unsupported file type."
         )
 
+    max_size = int(os.getenv("MAX_FILE_SIZE", "10485760"))
+    header = file.file.read(5)
+    file.file.seek(0)
+    if extension == ".pdf" and header != b"%PDF-":
+        raise HTTPException(status_code=400, detail="Invalid PDF file content.")
+
+    file.file.seek(0, 2)
+    size = file.file.tell()
+    file.file.seek(0)
+    if size > max_size:
+        raise HTTPException(status_code=413, detail="File exceeds the configured size limit.")
+
     unique_name = f"{uuid.uuid4()}{extension}"
     destination = UPLOAD_DIR / unique_name
 
     with destination.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+        shutil.copyfileobj(file.file, buffer, length=1024 * 1024)
     extractor = DocumentExtractor()
 
     result = extractor.extract(
-        pdf_file=str(destination)
+        pdf_file=str(destination) if extension == ".pdf" else None,
+        email_file=str(destination) if extension == ".eml" else None,
+        json_file=str(destination) if extension == ".json" else None,
     )
+    if extension == ".txt":
+        try:
+            text = destination.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            text = destination.read_text(encoding="utf-8", errors="replace")
+        if not text.strip():
+            destination.unlink(missing_ok=True)
+            raise HTTPException(status_code=400, detail="Empty TXT file.")
+        pdf_text = text
+    elif result["success"]:
+        if extension == ".pdf":
+            pdf_text = result["contract"].get("content", "")
+        elif extension == ".json":
+            pdf_text = str(result.get("metadata", {}))
+        elif extension == ".eml":
+            pdf_text = str(result.get("email", {}))
+        else:
+            pdf_text = ""
+    else:
+        destination.unlink(missing_ok=True)
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Document validation or extraction failed.",
+        )
 
-    pdf_text = ""
-
-    if result["success"]:
-        pdf_text = result["contract"]["content"]
+    if not pdf_text.strip():
+        destination.unlink(missing_ok=True)
+        db.rollback()
+        raise HTTPException(status_code=400, detail="The uploaded document contains no extractable text.")
 
     
 
 
     contract = Contract(
+        organization_id=organization_id,
+        owner_id=user_id,
+        created_by=user_id,
+        updated_by=user_id,
         contract_number=f"CN-{uuid.uuid4().hex[:8]}",
         vendor_name="Unknown Vendor",
         contract_title=file.filename,
@@ -78,9 +126,15 @@ async def upload_file(file: UploadFile = File(...)):
         exception_reason="",
     )
 
-    db.add(contract)
-    db.commit()
-    db.refresh(contract)
+    try:
+        db.add(contract)
+        db.commit()
+        db.refresh(contract)
+    except Exception:
+        db.rollback()
+        if destination and destination.exists():
+            destination.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail="Unable to save the uploaded contract.")
 
     return {
         "success": True,
@@ -134,8 +188,3 @@ def delete_uploaded_file(filename: str):
         "success": True,
         "message": "File deleted successfully."
     }
-
-
-@router.on_event("shutdown")
-def shutdown():
-    db.close()

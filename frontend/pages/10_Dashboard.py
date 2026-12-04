@@ -1,463 +1,124 @@
-import streamlit as st
 import pandas as pd
+import streamlit as st
 
-from frontend.services.analytics_service import AnalyticsService
+from frontend.services.api import APIClient
 
+st.set_page_config(page_title="Dashboard", page_icon="📊", layout="wide")
+api = APIClient()
 
-st.set_page_config(
-    page_title="Dashboard",
-    page_icon="📊",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+st.markdown('<div class="eyebrow">OVERVIEW</div>', unsafe_allow_html=True)
+st.title("Contract workspace")
+st.caption("A current view of contract review, risk, and activity in your organization.")
 
-service = AnalyticsService()
-
-st.title("📊 AI Enterprise Contract Intelligence Dashboard")
-st.markdown("---")
-
-
-with st.spinner("Loading Dashboard..."):
-
-    analytics = service.get_dashboard()
-
-    contracts = service.get_contracts()
-
-    health = service.get_backend_health()
-
-
-dashboard = analytics.get("analytics", {})
-
-contract_stats = dashboard.get("contracts", {})
-
-# =====================================================
-# CONTRACT METRICS
-# =====================================================
-
-st.subheader("📑 Contract Overview")
-
-col1, col2, col3, col4 = st.columns(4)
-
-with col1:
-
-    st.metric(
-
-        "Total Contracts",
-
-        contract_stats.get("total", 0),
-
-    )
-
-with col2:
-
-    st.metric(
-
-        "Approved",
-
-        contract_stats.get("approved", 0),
-
-    )
-
-with col3:
-
-    st.metric(
-
-        "Pending",
-
-        contract_stats.get("pending", 0),
-
-    )
-
-with col4:
-
-    st.metric(
-
-        "Rejected",
-
-        contract_stats.get("rejected", 0),
-
-    )
-
-
-st.divider()
-
-
-# =====================================================
-# AI METRICS
-# =====================================================
-
-st.subheader("🤖 AI Analytics")
-
-col1, col2, col3 = st.columns(3)
-
-with col1:
-
-    st.metric(
-
-        "Average Confidence",
-
-        f'{dashboard.get("average_confidence", 0)}%',
-
-    )
-
-with col2:
-
-    st.metric(
-
-        "AI Cost (USD)",
-
-        dashboard.get(
-
-            "total_ai_cost_usd",
-
-            0,
-
-        ),
-
-    )
-
-with col3:
-
-    st.metric(
-
-        "Total Tokens",
-
-        dashboard.get(
-
-            "total_tokens",
-
-            0,
-
-        ),
-
-    )
-
-
-st.divider()
-
-
-# =====================================================
-# SYSTEM METRICS
-# =====================================================
-
-st.subheader("⚙️ System Information")
-
-col1, col2, col3 = st.columns(3)
-
-with col1:
-
-    st.metric(
-
-        "Audit Logs",
-
-        dashboard.get(
-
-            "audit_logs",
-
-            0,
-
-        ),
-
-    )
-
-with col2:
-
-    st.metric(
-
-        "Agent Traces",
-
-        dashboard.get(
-
-            "agent_traces",
-
-            0,
-
-        ),
-
-    )
-
-with col3:
-
-    st.metric(
-
-        "Exceptions",
-
-        dashboard.get(
-
-            "exceptions",
-
-            0,
-
-        ),
-
-    )
-
-
-st.divider()
-
-
-# =====================================================
-# BACKEND HEALTH
-# =====================================================
-
-st.subheader("🟢 Backend Status")
-
-if health:
-
-    left, right = st.columns(2)
-
-    with left:
-
-        st.success(
-
-            f'Backend Status : {health.get("status","Unknown")}'
-
-        )
-
-    with right:
-
-        st.success(
-
-            f'Database : {health.get("database","Unknown")}'
-
-        )
-
-else:
-
-    st.error(
-
-        "Unable to connect to backend."
-
-    )
-
-
-st.divider()
-
-# =====================================================
-# RECENT CONTRACTS
-# =====================================================
-
-st.subheader("📄 Recent Contracts")
-
-contract_list = contracts if isinstance(contracts, list) else contracts.get("contracts", [])
-
-if contract_list:
-
-    df = pd.DataFrame(
-
-        contract_list
-
-    )
-
-    st.dataframe(
-
-        df,
-
-        use_container_width=True,
-
-        hide_index=True,
-
-    )
-
-else:
-
-    st.info(
-
-        "No contracts available."
-
-    )
-
-
-st.divider()
-
-
-# =====================================================
-# CHARTS
-# =====================================================
-
-left, right = st.columns(2)
-
-
+left, right = st.columns([5, 1.5])
 with left:
-
-    st.subheader("📊 Contract Status")
-
-    status_df = pd.DataFrame(
-
-        {
-
-            "Status": [
-
-                "Approved",
-
-                "Pending",
-
-                "Rejected",
-
-            ],
-
-            "Count": [
-
-                contract_stats.get(
-
-                    "approved",
-
-                    0,
-
-                ),
-
-                contract_stats.get(
-
-                    "pending",
-
-                    0,
-
-                ),
-
-                contract_stats.get(
-
-                    "rejected",
-
-                    0,
-
-                ),
-
-            ],
-
-        }
-
-    )
-
-    st.bar_chart(
-
-        status_df.set_index(
-
-            "Status"
-
-        )
-
-    )
-
-
+    st.markdown("### Review at a glance")
 with right:
-
-    st.subheader("🤖 AI Usage")
-
-    ai_df = pd.DataFrame(
-
-        {
-
-            "Metric": [
-
-                "Tokens",
-
-                "Audits",
-
-                "Agent Traces",
-
-                "Exceptions",
-
-            ],
-
-            "Value": [
-
-                dashboard.get(
-
-                    "total_tokens",
-
-                    0,
-
-                ),
-
-                dashboard.get(
-
-                    "audit_logs",
-
-                    0,
-
-                ),
-
-                dashboard.get(
-
-                    "agent_traces",
-
-                    0,
-
-                ),
-
-                dashboard.get(
-
-                    "exceptions",
-
-                    0,
-
-                ),
-
-            ],
-
-        }
-
+    st.page_link(
+        "pages/01_Upload.py",
+        label="＋ Upload contract",
+        use_container_width=True,
     )
 
-    st.bar_chart(
+with st.spinner("Loading organization contracts..."):
+    response = api.get_contracts()
 
-        ai_df.set_index(
+if isinstance(response, dict) and response.get("error"):
+    st.error(response["error"])
+    if "organization" in str(response["error"]).lower():
+        st.info("Ask an administrator to add your Supabase user to an active organization.")
+    st.stop()
+if not isinstance(response, list):
+    st.error("The contracts endpoint returned an unexpected response.")
+    st.stop()
 
-            "Metric"
+contracts = response
+status_values = [str(item.get("approval_status", "")).upper() for item in contracts]
+risk_values = [str(item.get("risk_level", "")).upper() for item in contracts]
+total = len(contracts)
+pending = sum(value in {"PENDING", "AWAITING_HUMAN_APPROVAL"} for value in status_values)
+approved = status_values.count("APPROVED")
+rejected = status_values.count("REJECTED")
+high_risk = risk_values.count("HIGH")
 
+metric_rows = [
+    ("Total contracts", total),
+    ("Pending reviews", pending),
+    ("Approved", approved),
+    ("Rejected", rejected),
+    ("High-risk contracts", high_risk),
+]
+for start in (0, 3):
+    cols = st.columns(3)
+    for col, (label, value) in zip(cols, metric_rows[start : start + 3]):
+        with col:
+            st.metric(label, value)
+
+st.divider()
+overview_col, risk_col = st.columns([1.25, 1])
+with overview_col:
+    st.subheader("Contract review status")
+    if contracts:
+        review_counts = pd.Series(
+            [str(item.get("review_status") or "Unknown").replace("_", " ").title() for item in contracts]
+        ).value_counts()
+        st.bar_chart(review_counts)
+    else:
+        st.info("No contracts yet. Upload a contract to begin your first review.")
+
+with risk_col:
+    st.subheader("Risk distribution")
+    known_risks = [
+        {"Risk": risk.title(), "Contracts": risk_values.count(risk)}
+        for risk in ("HIGH", "MEDIUM", "LOW")
+        if risk_values.count(risk)
+    ]
+    if known_risks:
+        st.bar_chart(pd.DataFrame(known_risks).set_index("Risk"))
+    else:
+        st.info("Risk data will appear after contract analysis.")
+
+st.divider()
+recent_col, activity_col = st.columns([1.35, 1])
+with recent_col:
+    st.subheader("Recent contracts")
+    if contracts:
+        recent = sorted(
+            contracts,
+            key=lambda item: str(item.get("created_at") or item.get("updated_at") or ""),
+            reverse=True,
+        )[:6]
+        table = pd.DataFrame(
+            [
+                {
+                    "Contract": item.get("contract_title") or item.get("contract_number", "Untitled"),
+                    "Vendor": item.get("vendor_name") or "—",
+                    "Review": str(item.get("review_status") or "—").replace("_", " ").title(),
+                    "Risk": item.get("risk_level") or "—",
+                    "Updated": item.get("updated_at") or item.get("created_at") or "—",
+                }
+                for item in recent
+            ]
         )
+        st.dataframe(table, use_container_width=True, hide_index=True)
+    else:
+        st.info("Your recent contracts will appear here.")
 
-    )
+with activity_col:
+    st.subheader("Recent activity")
+    if contracts:
+        for item in sorted(
+            contracts,
+            key=lambda value: str(value.get("updated_at") or value.get("created_at") or ""),
+            reverse=True,
+        )[:5]:
+            title = item.get("contract_title") or item.get("contract_number") or "Contract"
+            status = str(item.get("review_status") or item.get("status") or "Updated").replace("_", " ").title()
+            timestamp = item.get("updated_at") or item.get("created_at") or ""
+            st.markdown(f"**{status}** · {title}")
+            if timestamp:
+                st.caption(str(timestamp))
+    else:
+        st.info("Activity will appear when contracts enter the workspace.")
 
-
-st.divider()
-
-
-# =====================================================
-# REFRESH
-# =====================================================
-
-col1, col2 = st.columns(
-
-    [1, 5]
-
-)
-
-with col1:
-
-    if st.button(
-
-        "🔄 Refresh"
-
-    ):
-
-        st.rerun()
-
-with col2:
-
-    st.success(
-
-        "Dashboard loaded successfully."
-
-    )
-
-
-st.divider()
-
-
-# =====================================================
-# LAST UPDATED
-# =====================================================
-
-st.caption(
-
-    f"Last Updated : {pd.Timestamp.now().strftime('%d-%m-%Y %H:%M:%S')}"
-
-)
-
-
-st.caption(
-
-    "AI Enterprise Contract Intelligence Platform • Version 1.0"
-
-)
+st.caption("Dashboard values are calculated from the authenticated organization's contract list.")

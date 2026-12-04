@@ -202,8 +202,6 @@ Reason
 
                 prompt=prompt,
 
-                provider="groq",
-
                 temperature=0.1,
 
                 max_tokens=1200,

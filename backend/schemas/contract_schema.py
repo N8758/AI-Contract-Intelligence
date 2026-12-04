@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class ContractBase(BaseModel):
+    organization_id: UUID
     contract_number: str
     vendor_name: str
     contract_title: str

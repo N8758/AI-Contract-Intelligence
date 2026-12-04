@@ -133,28 +133,16 @@ class ApprovalAgent:
 
                 approver="Approval Agent",
 
-                decision=decision,
+                decision="PENDING",
 
-                comments=comments,
+                comments=f"AI recommendation: {decision}. {comments}",
 
             )
 
             contract = self.db.merge(contract)
-            if decision == "APPROVE":
-
-                contract.approval_status = "APPROVED"
-
-                contract.status = "READY_FOR_DELIVERY"
-
-                audit_status = "SUCCESS"
-
-            else:
-
-                contract.approval_status = "REJECTED"
-
-                contract.status = "REJECTED"
-
-                audit_status = "FAILED"
+            contract.approval_status = "PENDING"
+            contract.status = "AWAITING_HUMAN_APPROVAL"
+            audit_status = "SUCCESS"
 
             contract.updated_at = datetime.utcnow()
 

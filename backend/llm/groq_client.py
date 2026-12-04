@@ -1,10 +1,13 @@
 import os
+import time
+from pathlib import Path
 from typing import Optional
 
 from dotenv import load_dotenv
 from groq import Groq
 
 load_dotenv()
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 
 class GroqClient:
@@ -14,10 +17,8 @@ class GroqClient:
         self.api_key = os.getenv("GROQ_API_KEY")
         self.model = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
 
-        if not self.api_key:
-            raise ValueError("GROQ_API_KEY not found.")
-
-        self.client = Groq(api_key=self.api_key)
+        self.timeout = float(os.getenv("LLM_TIMEOUT", "120"))
+        self.client = Groq(api_key=self.api_key, timeout=self.timeout) if self.api_key else None
 
     def generate(
         self,
@@ -26,6 +27,8 @@ class GroqClient:
         temperature: float = 0.2,
         max_tokens: int = 1024,
     ):
+        if not self.client:
+            raise RuntimeError("Groq is not configured")
 
         messages = []
 
@@ -44,6 +47,7 @@ class GroqClient:
             }
         )
 
+        started = time.monotonic()
         response = self.client.chat.completions.create(
             model=self.model,
             messages=messages,
@@ -61,6 +65,7 @@ class GroqClient:
                 "total_tokens": response.usage.total_tokens,
             },
             "finish_reason": response.choices[0].finish_reason,
+            "latency_ms": round((time.monotonic() - started) * 1000, 2),
         }
 
     def health(self):

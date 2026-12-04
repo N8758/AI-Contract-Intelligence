@@ -8,6 +8,7 @@ from sqlalchemy import (
     Boolean,
 )
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import ForeignKey
 from sqlalchemy.sql import func
 
 from backend.database.database import Base
@@ -20,6 +21,13 @@ class Contract(Base):
         UUID(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
+        index=True,
+    )
+
+    organization_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id"),
+        nullable=False,
         index=True,
     )
 
@@ -136,6 +144,21 @@ class Contract(Base):
 
     exception_reason = Column(
         String(255),
+        nullable=True,
+    )
+
+    owner_id = Column(
+        UUID(as_uuid=True),
+        nullable=True,
+    )
+
+    created_by = Column(
+        UUID(as_uuid=True),
+        nullable=True,
+    )
+
+    updated_by = Column(
+        UUID(as_uuid=True),
         nullable=True,
     )
 

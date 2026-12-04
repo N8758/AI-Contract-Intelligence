@@ -227,34 +227,3 @@ class ExceptionAgent:
     def close(self):
 
         self.db.close()
-
-
-if __name__ == "__main__":
-
-    exception_agent = ExceptionAgent()
-
-    result = exception_agent.handle(
-
-        contract_id=None,
-
-        reason="TEST_EXCEPTION",
-
-        details="This is a sample exception generated for testing.",
-
-        severity="HIGH",
-
-    )
-
-    print("=" * 60)
-
-    print("EXCEPTION AGENT RESULT")
-
-    print("=" * 60)
-
-    print(result)
-
-    if result["success"]:
-
-        print("\nException successfully recorded.")
-
-    exception_agent.close()

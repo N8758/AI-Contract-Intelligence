@@ -12,12 +12,14 @@ class UploadService:
         self,
 
         file_path,
+        original_filename=None,
 
     ):
 
         return self.api.upload_contract(
 
             file_path,
+            original_filename=original_filename,
 
         )
 
@@ -40,12 +42,14 @@ class UploadService:
         self,
 
         file_path,
+        original_filename=None,
 
     ):
 
         upload_response = self.upload_pdf(
 
             file_path,
+            original_filename=original_filename,
 
         )
 

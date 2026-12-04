@@ -1,9 +1,13 @@
 from fastapi import FastAPI
+from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
+import os
 
 from backend.database.database import Base, engine
 
 from backend.models.contract import Contract
+from backend.models.organization import Organization
+from backend.models.organization_member import OrganizationMember
 from backend.models.user import User
 from backend.models.approval import Approval
 from backend.models.audit import Audit
@@ -31,8 +35,12 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[
+        origin.strip()
+        for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
+        if origin.strip()
+    ],
+    allow_credentials=os.getenv("ALLOWED_ORIGINS", "*") != "*",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -108,17 +116,19 @@ def root():
 
 @app.get("/health")
 def health():
-
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        database_status = "Connected"
+        status_value = "Healthy"
+    except Exception:
+        database_status = "Unavailable"
+        status_value = "Degraded"
     return {
-
-        "success": True,
-
-        "status": "Healthy",
-
-        "database": "Connected",
-
+        "success": status_value == "Healthy",
+        "status": status_value,
+        "database": database_status,
         "api": "Running",
-
     }
 
 

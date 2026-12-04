@@ -18,7 +18,7 @@ class AIService:
 
         prompt: str,
 
-        provider: str = "groq",
+        provider: Optional[str] = None,
 
         system_prompt: Optional[str] = None,
 
@@ -93,8 +93,6 @@ Return:
 
             prompt=prompt,
 
-            provider="groq",
-
             temperature=0.2,
 
         )
@@ -131,8 +129,6 @@ Contract:
         return self.generate(
 
             prompt=prompt,
-
-            provider="groq",
 
             temperature=0.1,
 
@@ -172,8 +168,6 @@ Return only the contract type.
 
             prompt=prompt,
 
-            provider="groq",
-
             temperature=0,
 
         )
@@ -205,8 +199,6 @@ Contract:
 
             prompt=prompt,
 
-            provider="groq",
-
             temperature=0.2,
 
         )
@@ -219,7 +211,6 @@ Contract:
     ) -> bool:
 
         return self.llm.health(
-            provider="groq"
         )
     def close(
 

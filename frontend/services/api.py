@@ -1,6 +1,10 @@
 import requests
+from pathlib import Path
+import mimetypes
 
-from frontend.utils.config import API_BASE_URL
+from frontend.services.auth_service import SupabaseAuthService
+from frontend.services.auth_service import SupabaseAuthError
+from frontend.utils.config import API_BASE_URL, setting
 
 API_BASE_URL = API_BASE_URL
 
@@ -12,6 +16,29 @@ class APIClient:
         self.base_url = API_BASE_URL
 
         self.timeout = 60
+
+    def _headers(self):
+        headers = {}
+        access_token = SupabaseAuthService().access_token()
+        organization_id = setting("SUPABASE_ORGANIZATION_ID")
+        if access_token:
+            headers["Authorization"] = f"Bearer {access_token}"
+        if organization_id:
+            headers["X-Organization-ID"] = organization_id
+        return headers
+
+    @staticmethod
+    def _error_response(error):
+        response = getattr(error, "response", None)
+        if response is not None:
+            try:
+                body = response.json()
+                detail = body.get("detail") or body.get("error_description")
+                if detail:
+                    return {"success": False, "error": detail}
+            except (ValueError, AttributeError):
+                pass
+        return {"success": False, "error": str(error)}
 
     def get(
 
@@ -28,6 +55,7 @@ class APIClient:
                 f"{self.base_url}{endpoint}",
 
                 timeout=self.timeout,
+                headers=self._headers(),
 
             )
 
@@ -35,15 +63,8 @@ class APIClient:
 
             return response.json()
 
-        except requests.RequestException as e:
-
-            return {
-
-                "success": False,
-
-                "error": str(e),
-
-            }
+        except (requests.RequestException, SupabaseAuthError) as e:
+            return self._error_response(e)
 
     def post(
 
@@ -72,6 +93,7 @@ class APIClient:
                 files=files,
 
                 timeout=self.timeout,
+                headers=self._headers(),
 
             )
 
@@ -79,15 +101,8 @@ class APIClient:
 
             return response.json()
 
-        except requests.RequestException as e:
-
-            return {
-
-                "success": False,
-
-                "error": str(e),
-
-            }
+        except (requests.RequestException, SupabaseAuthError) as e:
+            return self._error_response(e)
 
     def put(
 
@@ -108,6 +123,7 @@ class APIClient:
                 json=json,
 
                 timeout=self.timeout,
+                headers=self._headers(),
 
             )
 
@@ -115,15 +131,8 @@ class APIClient:
 
             return response.json()
 
-        except requests.RequestException as e:
-
-            return {
-
-                "success": False,
-
-                "error": str(e),
-
-            }
+        except (requests.RequestException, SupabaseAuthError) as e:
+            return self._error_response(e)
     def delete(
 
         self,
@@ -139,6 +148,7 @@ class APIClient:
                 f"{self.base_url}{endpoint}",
 
                 timeout=self.timeout,
+                headers=self._headers(),
 
             )
 
@@ -146,15 +156,8 @@ class APIClient:
 
             return response.json()
 
-        except requests.RequestException as e:
-
-            return {
-
-                "success": False,
-
-                "error": str(e),
-
-            }
+        except (requests.RequestException, SupabaseAuthError) as e:
+            return self._error_response(e)
 
 
     def health(
@@ -271,6 +274,7 @@ class APIClient:
         self,
 
         file_path,
+        original_filename=None,
 
     ):
 
@@ -285,14 +289,13 @@ class APIClient:
             ) as file:
 
                 files = {
-
                     "file": (
-
-                        file_path.split("/")[-1],
+                        original_filename or Path(file_path).name,
 
                         file,
 
-                        "application/pdf",
+                        mimetypes.guess_type(original_filename or file_path)[0]
+                        or "application/octet-stream",
 
                     )
 
